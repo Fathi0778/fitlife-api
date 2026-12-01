@@ -1,10 +1,18 @@
 # FitLife API manual tests (VS Code "REST Client" extension).
 # 1. Start the API:  npm start
 # 2. Get a token:    npm run token   (saves API_TOKEN in .env)
-# 3. Click "Send Request" above any request below.
+# 3. Click "Send Request" above any request below, from top to bottom.
+#
+# The CRUD tests use 1 Oct 2026 (before any real data) and delete
+# everything they create, so the user's real records are not changed.
 
 @baseUrl = http://localhost:3000/api
 @token = {{$dotenv API_TOKEN}}
+@testDate = 2026-10-01
+
+###############################################################
+# Health and authentication
+###############################################################
 
 ### Health check (public, expect 200)
 GET {{baseUrl}}/health
@@ -17,4 +25,190 @@ GET {{baseUrl}}/me
 
 ### Who am I with a token (expect 200)
 GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
+
+###############################################################
+# Workouts: full CRUD
+###############################################################
+
+### Records without a token (expect 401)
+GET {{baseUrl}}/records/workouts
+
+### List my latest workouts (expect 200)
+GET {{baseUrl}}/records/workouts?limit=5
+Authorization: Bearer {{token}}
+
+### Create a workout (expect 201)
+# @name createWorkout
+POST {{baseUrl}}/records/workouts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "type": "running",
+  "durationMinutes": 30,
+  "intensity": "moderate",
+  "calories": 250,
+  "notes": "API test"
+}
+
+### Read the new workout (expect 200)
+GET {{baseUrl}}/records/workouts/{{createWorkout.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Update the workout to 45 minutes (expect 200)
+PUT {{baseUrl}}/records/workouts/{{createWorkout.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "type": "running",
+  "durationMinutes": 45,
+  "intensity": "high",
+  "calories": 380,
+  "notes": "API test (updated)"
+}
+
+### Invalid workout (expect 400 with a list of problems)
+POST {{baseUrl}}/records/workouts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "2030-01-01",
+  "type": "flying",
+  "durationMinutes": 0
+}
+
+### Delete the workout (expect 204)
+DELETE {{baseUrl}}/records/workouts/{{createWorkout.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Read it again after deleting (expect 404)
+GET {{baseUrl}}/records/workouts/{{createWorkout.response.body.id}}
+Authorization: Bearer {{token}}
+
+### Unknown record type (expect 404)
+GET {{baseUrl}}/records/steps
+Authorization: Bearer {{token}}
+
+###############################################################
+# Activities (one per day, the ID is the date)
+###############################################################
+
+### Save an activity (expect 201)
+POST {{baseUrl}}/records/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "steps": 7500,
+  "calories": 320
+}
+
+### Read it by date (expect 200)
+GET {{baseUrl}}/records/activities/{{testDate}}
+Authorization: Bearer {{token}}
+
+### Steps as text (expect 400)
+POST {{baseUrl}}/records/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "steps": "abc",
+  "calories": 100
+}
+
+### Delete it (expect 204)
+DELETE {{baseUrl}}/records/activities/{{testDate}}
+Authorization: Bearer {{token}}
+
+###############################################################
+# Water
+###############################################################
+
+### Add water (expect 201)
+# @name createWater
+POST {{baseUrl}}/records/water
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "time": "09:30",
+  "amountMl": 250
+}
+
+### Water of 0 ml (expect 400)
+POST {{baseUrl}}/records/water
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "amountMl": 0
+}
+
+### Delete the water record (expect 204)
+DELETE {{baseUrl}}/records/water/{{createWater.response.body.id}}
+Authorization: Bearer {{token}}
+
+### My water records for the last week (expect 200)
+GET {{baseUrl}}/records/water?from=2026-11-25&to=2026-12-02
+Authorization: Bearer {{token}}
+
+###############################################################
+# Sleep (one per night, the ID is the wake-up date)
+###############################################################
+
+### Overnight sleep 23:00 to 06:30 (expect 201, durationMinutes 450)
+POST {{baseUrl}}/records/sleep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "bedtime": "23:00",
+  "wakeTime": "06:30",
+  "quality": "good"
+}
+
+### Sleep longer than 16 hours (expect 400)
+POST {{baseUrl}}/records/sleep
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "bedtime": "13:00",
+  "wakeTime": "06:00"
+}
+
+### Delete the sleep record (expect 204)
+DELETE {{baseUrl}}/records/sleep/{{testDate}}
+Authorization: Bearer {{token}}
+
+###############################################################
+# BMI
+###############################################################
+
+### Add a BMI record (expect 201, bmi 22.6, category healthy)
+# @name createBmi
+POST {{baseUrl}}/records/bmi
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "date": "{{testDate}}",
+  "heightCm": 153,
+  "weightKg": 53
+}
+
+### Delete the BMI record (expect 204)
+DELETE {{baseUrl}}/records/bmi/{{createBmi.response.body.id}}
 Authorization: Bearer {{token}}

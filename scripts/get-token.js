@@ -52,7 +52,8 @@ async function main() {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey) {
     console.error('Add FIREBASE_WEB_API_KEY to your .env file first.');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   const email = await ask('Email: ');
@@ -70,14 +71,17 @@ async function main() {
 
   if (!response.ok) {
     console.error('Login failed:', body.error?.message ?? response.status);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   saveToken(body.idToken);
   console.log('\nLogged in. Token saved to .env as API_TOKEN (valid for 1 hour).');
 }
 
+// Setting exitCode (instead of calling process.exit) lets Node close the
+// keyboard input cleanly on Windows before the script ends.
 main().catch((error) => {
   console.error('Could not get a token:', error.message);
-  process.exit(1);
+  process.exitCode = 1;
 });
