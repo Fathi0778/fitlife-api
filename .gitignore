@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit these
+serviceAccountKey.json
+*-firebase-adminsdk-*.json
+.env
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
