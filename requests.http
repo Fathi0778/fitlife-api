@@ -212,3 +212,22 @@ Content-Type: application/json
 ### Delete the BMI record (expect 204)
 DELETE {{baseUrl}}/records/bmi/{{createBmi.response.body.id}}
 Authorization: Bearer {{token}}
+
+###############################################################
+# Weekly report
+###############################################################
+
+### This week's report, Monday to Sunday (expect 200)
+GET {{baseUrl}}/reports/weekly
+Authorization: Bearer {{token}}
+
+### Report for the week of 23 Nov 2026 (expect 200, weekStart 2026-11-23)
+GET {{baseUrl}}/reports/weekly?weekStart=2026-11-25
+Authorization: Bearer {{token}}
+
+### Invalid weekStart (expect 400)
+GET {{baseUrl}}/reports/weekly?weekStart=25-11-2026
+Authorization: Bearer {{token}}
+
+### Report without a token (expect 401)
+GET {{baseUrl}}/reports/weekly

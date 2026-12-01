@@ -22,6 +22,7 @@ app.get('/api/me', requireAuth, (req, res) => {
   res.json({ uid: req.uid, email: req.email });
 });
 app.use('/api/records', require('./routes/records'));
+app.use('/api/reports', require('./routes/reports'));
 
 app.use(notFound);
 app.use(errorHandler);
