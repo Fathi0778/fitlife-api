@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const requireAuth = require('./middleware/auth');
 const { notFound, errorHandler } = require('./middleware/error-handler');
 
 const app = express();
@@ -14,6 +15,11 @@ app.get('/api/health', (req, res) => {
     service: 'fitlife-api',
     time: new Date().toISOString(),
   });
+});
+
+// Protected routes (need a Firebase ID token).
+app.get('/api/me', requireAuth, (req, res) => {
+  res.json({ uid: req.uid, email: req.email });
 });
 
 app.use(notFound);

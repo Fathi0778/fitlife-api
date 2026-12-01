@@ -1,0 +1,20 @@
+# FitLife API manual tests (VS Code "REST Client" extension).
+# 1. Start the API:  npm start
+# 2. Get a token:    npm run token   (saves API_TOKEN in .env)
+# 3. Click "Send Request" above any request below.
+
+@baseUrl = http://localhost:3000/api
+@token = {{$dotenv API_TOKEN}}
+
+### Health check (public, expect 200)
+GET {{baseUrl}}/health
+
+### Unknown route (expect 404)
+GET {{baseUrl}}/abc
+
+### Who am I without a token (expect 401)
+GET {{baseUrl}}/me
+
+### Who am I with a token (expect 200)
+GET {{baseUrl}}/me
+Authorization: Bearer {{token}}
